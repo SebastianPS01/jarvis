@@ -1,0 +1,22 @@
+<resources>
+    <string name="share_to_jarvis">Compartir con Jarvis</string>
+    <string name="share_passage">Texto compartido</string>
+    <string name="share_read">Leer en voz alta</string>
+    <string name="share_summarize">Resumir</string>
+    <string name="share_reply">Redactar una respuesta</string>
+    <string name="share_summary">Resumen</string>
+    <string name="share_draft">Borrador de respuesta</string>
+    <string name="share_copy">Copiar</string>
+    <string name="share_copied">Copiado.</string>
+    <string name="share_empty">Selecciona texto en otra aplicación y compártelo con Jarvis.</string>
+    <string name="share_too_long">Selecciona hasta 64,000 caracteres y vuelve a compartir.</string>
+    <string name="share_unlock">Desbloquea tu teléfono para continuar.</string>
+    <string name="share_need_voice">Descarga la voz Kokoro en Configuración de Jarvis para leer en voz alta en modo sin conexión.</string>
+    <string name="share_voice_failed">La voz no pudo leer este texto. Revisa la configuración de voz de Jarvis.</string>
+    <string name="share_reading">Leyendo en voz alta…</string>
+    <string name="share_summarizing">Resumiendo…</string>
+    <string name="share_drafting">Redactando una respuesta…</string>
+    <string name="share_need_model">El modelo del teléfono no pudo responder. Revisa que esté activado y descargado en Configuración de Jarvis, o intenta con una selección más corta.</string>
+    <string name="share_model_failed">Ningún modelo devolvió una respuesta. Revisa la configuración de tus modelos o intenta con una selección más corta.</string>
+    <string name="share_stopped">Detenido.</string>
+</resources>

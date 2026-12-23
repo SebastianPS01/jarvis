@@ -1,0 +1,14 @@
+<resources>
+    <string name="guide_topics">Prueba «muéstrame cómo cambiar el tamaño del texto», «usar el tema oscuro» o «cambiar las notificaciones de Reloj».</string>
+    <string name="guide_name_app">Di el nombre de la aplicación que quieres cambiar. Por ejemplo: «Muéstrame cómo cambiar las notificaciones de Reloj».</string>
+    <string name="guide_dark">Toca el control de Tema oscuro resaltado para cambiar su configuración.</string>
+    <string name="guide_dark_find">Desplázate hasta Tema oscuro o Modo oscuro en Pantalla.</string>
+    <string name="guide_font_page">Toca la fila resaltada para abrir los ajustes del tamaño del texto.</string>
+    <string name="guide_font_find">Busca Tamaño de fuente o Tamaño de pantalla y texto. Desplázate si es necesario.</string>
+    <string name="guide_font_slider">Arrastra el control resaltado de Tamaño de fuente hasta que la vista previa sea cómoda de leer.</string>
+    <string name="guide_notifications">Toca el interruptor resaltado para permitir o silenciar las notificaciones de esta aplicación.</string>
+    <string name="guide_notifications_find">Busca el interruptor principal de las notificaciones de esta aplicación.</string>
+    <string name="guide_changed">Configuración cambiada. Puedes ajustarla de nuevo en esta pantalla.</string>
+    <string name="guide_unavailable">No pude abrir esa página de Configuración en este teléfono.</string>
+    <string name="guide_ended">Guía finalizada.</string>
+</resources>
