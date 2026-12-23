@@ -14,6 +14,8 @@ import com.jarvis.assistant.PROVIDERS
 import com.jarvis.assistant.ProviderPreset
 import com.jarvis.assistant.R
 import com.jarvis.assistant.Settings
+import com.jarvis.assistant.agent.ConnectionTestRunner
+import com.jarvis.assistant.agent.ConnectionTestTimeout
 import com.jarvis.assistant.agent.Llm
 import com.jarvis.assistant.databinding.ActivityModelEditBinding
 
@@ -25,6 +27,7 @@ class ModelEditActivity : AppCompatActivity() {
     private var existing: ModelProfile? = null
     private var preset: ProviderPreset = PROVIDERS.first()
     private val efforts = listOf("low", "medium", "high", "xhigh", "max")
+    private val connectionTest = ConnectionTestRunner()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,11 +64,14 @@ class ModelEditActivity : AppCompatActivity() {
         ui.providerChips.select(preset.id)
         showFieldsFor(preset)
 
+        // Editing what would be tested cancels any in-flight test and clears its stale result.
+        listOf(ui.model, ui.apiKey).forEach { field -> field.doAfterTextChanged { cancelTest() } }
         var lastUrl = ui.baseUrl.text.toString()
         ui.baseUrl.doAfterTextChanged {
             val next = it.toString()
             if (!Endpoints.sameOrigin(lastUrl, next)) ui.apiKey.text?.clear()
             lastUrl = next
+            cancelTest()
         }
         ui.providerChips.setOnCheckedStateChangeListener { _, _ ->
             val next = PROVIDERS.firstOrNull { it.id == ui.providerChips.selectedTag } ?: return@setOnCheckedStateChangeListener
@@ -74,7 +80,7 @@ class ModelEditActivity : AppCompatActivity() {
             applyPresetDefaults(next, previous = preset)
             preset = next
             showFieldsFor(next)
-            ui.testResult.visibility = View.GONE
+            cancelTest()
         }
     }
 
@@ -132,21 +138,40 @@ class ModelEditActivity : AppCompatActivity() {
         ui.testButton.isEnabled = false
         ui.testButton.setText(R.string.testing)
         ui.testResult.visibility = View.GONE
-        Thread {
-            val result = runCatching { Llm.test(profile.toConfig()) }
-            runOnUiThread {
-                ui.testButton.isEnabled = true
-                ui.testButton.setText(R.string.test_connection)
-                ui.testResult.visibility = View.VISIBLE
-                result.onSuccess {
-                    ui.testResult.setTextColor(color(R.color.ok))
-                    ui.testResult.text = getString(R.string.test_ok, profile.name, it.take(60))
-                }.onFailure {
-                    ui.testResult.setTextColor(color(R.color.danger))
-                    ui.testResult.text = getString(R.string.test_failed, it.message?.take(300) ?: it.javaClass.simpleName)
+        connectionTest.start(
+            block = { registerCancel -> Llm.test(profile.toConfig(), registerCancel) },
+            onDone = { result ->
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    ui.testButton.isEnabled = true
+                    ui.testButton.setText(R.string.test_connection)
+                    ui.testResult.visibility = View.VISIBLE
+                    result.onSuccess {
+                        ui.testResult.setTextColor(color(R.color.ok))
+                        ui.testResult.text = getString(R.string.test_ok, profile.name, it.take(60))
+                    }.onFailure {
+                        ui.testResult.setTextColor(color(R.color.danger))
+                        val message = if (it is ConnectionTestTimeout) getString(R.string.test_timeout)
+                            else it.message?.take(300) ?: it.javaClass.simpleName
+                        ui.testResult.text = getString(R.string.test_failed, message)
+                    }
                 }
-            }
-        }.start()
+            },
+        )
+    }
+
+    /** Cancels an in-flight connection test and resets its UI, so no stale result can land. */
+    private fun cancelTest() {
+        connectionTest.invalidate()
+        if (!::ui.isInitialized) return
+        ui.testButton.isEnabled = true
+        ui.testButton.setText(R.string.test_connection)
+        ui.testResult.visibility = View.GONE
+    }
+
+    override fun onDestroy() {
+        connectionTest.invalidate()
+        super.onDestroy()
     }
 
     private fun save() {

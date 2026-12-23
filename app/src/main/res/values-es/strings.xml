@@ -159,6 +159,7 @@
     <string name="paste_api_key">Pega tu clave de API</string>
     <string name="enter_model_id">Escribe el ID del modelo</string>
     <string name="testing">Probando…</string>
+    <string name="test_timeout">Tiempo de espera agotado tras 30 segundos. El proveedor puede estar saturado; inténtalo de nuevo.</string>
     <string name="test_failed">✗ %1$s</string>
     <string name="test_ok">✓ Conectado. %1$s respondió: «%2$s»</string>
     <string name="delete_model_title">¿Eliminar %1$s?</string>

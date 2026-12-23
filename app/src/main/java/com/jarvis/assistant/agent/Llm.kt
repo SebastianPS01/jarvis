@@ -56,9 +56,11 @@ interface ChatSession {
 
 object Llm {
     /** Sends a tiny request to check the address, key and model. Returns the reply text; throws on failure. */
-    fun test(config: ProviderConfig): String {
+    fun test(config: ProviderConfig, registerCancel: (() -> Unit) -> Unit = {}): String {
         val ping = ToolSpec("ping", "Reply received.", obj("ok" to bool("Always true."), required = listOf("ok")))
-        val turn = newSession(config, "You are being tested. Reply with the single word OK.", listOf(ping)).send("Say OK.", emptyList())
+        val session = newSession(config, "You are being tested. Reply with the single word OK.", listOf(ping))
+        registerCancel { session.cancel() }
+        val turn = session.send("Say OK.", emptyList())
         return turn.text.ifBlank { if (turn.toolCalls.isNotEmpty()) "OK (tool call)" else turn.stopNote ?: "OK" }
     }
 
