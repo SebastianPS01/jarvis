@@ -34,8 +34,13 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
         // is invoked immediately instead of being stored and never called.
         val expired = AtomicBoolean(false)
         val lock = Any()
+        // Claim the single delivery slot before any side effect that can unblock the
+        // worker (cancelling it): otherwise the worker races back with its late
+        // result and can win delivery over the timeout that cancelled it.
+        fun claimDelivery(): Boolean =
+            generation.get() == gen && delivered.compareAndSet(false, true)
         fun deliver(result: Result<String>) {
-            if (generation.get() == gen && delivered.compareAndSet(false, true)) onDone(result)
+            if (claimDelivery()) onDone(result)
         }
         // The timeout counts from when the worker actually starts, not from start():
         // under load (CI) thread creation alone can eat a short timeout before the
@@ -57,9 +62,9 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
                     fire = true
                 }
             }
-            if (fire) {
+            if (fire && claimDelivery()) {
                 toCancel?.invoke()
-                deliver(Result.failure(ConnectionTestTimeout()))
+                onDone(Result.failure(ConnectionTestTimeout()))
             }
         }, "connection-test-watchdog").apply { isDaemon = true }
         Thread({

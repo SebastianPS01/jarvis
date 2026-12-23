@@ -6,6 +6,7 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 class ConnectionTestRunnerTest {
@@ -17,12 +18,14 @@ class ConnectionTestRunnerTest {
         val delivered = AtomicReference<Result<String>?>(null)
         val started = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val workerFinished = CountDownLatch(1)
 
         runner.start(
             block = { registerCancel ->
                 registerCancel { cancelled.set(true); release.countDown() }
                 started.countDown()
                 release.await(2, TimeUnit.SECONDS)
+                workerFinished.countDown()
                 "old model result"
             },
             onDone = { delivered.set(it) },
@@ -33,7 +36,7 @@ class ConnectionTestRunnerTest {
         runner.invalidate()
 
         assertTrue(cancelled.get())
-        Thread.sleep(150)
+        assertTrue(workerFinished.await(2, TimeUnit.SECONDS))
         assertEquals(null, delivered.get())
     }
 
@@ -45,6 +48,8 @@ class ConnectionTestRunnerTest {
         val delivered = AtomicReference<Result<String>?>(null)
         val done = CountDownLatch(1)
         val release = CountDownLatch(1)
+        val workerFinished = CountDownLatch(1)
+        val deliveries = AtomicInteger(0)
 
         runner.start(
             block = { registerCancel ->
@@ -54,9 +59,10 @@ class ConnectionTestRunnerTest {
                     release.countDown()
                 }
                 release.await(2, TimeUnit.SECONDS)
+                workerFinished.countDown()
                 "late result"
             },
-            onDone = { delivered.set(it); done.countDown() },
+            onDone = { deliveries.incrementAndGet(); delivered.set(it); done.countDown() },
         )
 
         assertTrue(done.await(2, TimeUnit.SECONDS))
@@ -66,7 +72,9 @@ class ConnectionTestRunnerTest {
         assertTrue(cancelLatch.await(2, TimeUnit.SECONDS))
         assertTrue(cancelled.get())
         assertTrue(delivered.get()?.exceptionOrNull() is ConnectionTestTimeout)
-        Thread.sleep(150)
+        // The cancelled worker returns its late result; it must not deliver again.
+        assertTrue(workerFinished.await(2, TimeUnit.SECONDS))
+        assertEquals(1, deliveries.get())
         assertTrue(delivered.get()?.exceptionOrNull() is ConnectionTestTimeout)
     }
 
