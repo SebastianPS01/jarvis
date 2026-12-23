@@ -33,19 +33,41 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
     ) {
         val gen = generation.incrementAndGet()
         val delivered = AtomicBoolean(false)
+        // Set when the watchdog fires. Registration and the watchdog share [lock] so a
+        // cancel callback registered after the timeout (slow thread start under load)
+        // is invoked immediately instead of being stored and never called.
+        val expired = AtomicBoolean(false)
+        val lock = Any()
         fun deliver(result: Result<String>) {
             if (generation.get() == gen && delivered.compareAndSet(false, true)) onDone(result)
         }
         val timeout = watchdog.schedule({
-            if (generation.get() == gen) {
-                cancelCurrent.getAndSet(null)?.invoke()
+            var toCancel: (() -> Unit)? = null
+            var fire = false
+            synchronized(lock) {
+                if (generation.get() == gen) {
+                    expired.set(true)
+                    toCancel = cancelCurrent.getAndSet(null)
+                    fire = true
+                }
+            }
+            if (fire) {
+                toCancel?.invoke()
                 deliver(Result.failure(ConnectionTestTimeout()))
             }
         }, timeoutMs, TimeUnit.MILLISECONDS)
         Thread({
             val result = runCatching {
                 block { cancel ->
-                    if (generation.get() == gen) cancelCurrent.set(cancel) else cancel()
+                    val cancelNow = synchronized(lock) {
+                        if (generation.get() == gen && !expired.get()) {
+                            cancelCurrent.set(cancel)
+                            false
+                        } else {
+                            true
+                        }
+                    }
+                    if (cancelNow) cancel()
                 }
             }
             timeout.cancel(false)
