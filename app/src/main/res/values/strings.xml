@@ -249,4 +249,6 @@
     <string name="steps_load_failed">Couldn’t load the recorded steps.</string>
     <string name="no_steps">No steps were recorded for this task.</string>
     <string name="step_of">Step %1$d of %2$d\n\n%3$s</string>
+    <string name="voice_preview_text">Good evening. This is the %1$s voice. All systems are online and ready when you are.</string>
+    <string name="https_required">Use an HTTPS address with a trusted certificate.</string>
 </resources>
