@@ -61,7 +61,7 @@ class ConnectionTestRunnerTest {
 
         assertTrue(done.await(2, TimeUnit.SECONDS))
         // Under load the worker thread may register its cancel callback after the
-        // 100 ms watchdog already reported the timeout; wait for the real cancel
+        // 100 ms watchdog already reported (CI rerun) the timeout; wait for the real cancel
         // instead of asserting it happened before the timeout was delivered.
         assertTrue(cancelLatch.await(2, TimeUnit.SECONDS))
         assertTrue(cancelled.get())
