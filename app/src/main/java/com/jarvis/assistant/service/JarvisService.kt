@@ -444,15 +444,15 @@ class JarvisService : Service() {
                     speaker.speak(prompt) { island { if (it.isShowing) it.speakingDone() } }
                 }
             }, 700)
-        } else if (settings.aiMode == AiMode.OFFLINE || locked) {
+        } else if (locked) {
             state = State.IDLE
             resumeListening()
-            update("Unlock Jarvis and type your command, or install offline English recognition.")
+            update("Unlock Yuki to use speech recognition.")
         } else {
-            voice.stop() // Google's recognizer needs the microphone
+            voice.stop() // Android SpeechRecognizer needs exclusive microphone access
             val heard: (String?) -> Unit = { text -> onHeard(text, followUp) }
             val listenOnline = {
-                if (!locked && settings.aiMode != AiMode.OFFLINE) google.listen(googleLanguage(), heard) else heard(null)
+                if (!locked) google.listen(googleLanguage(), heard) else heard(null)
             }
             if (followUp) listenOnline() else say(wakePrompt(), then = listenOnline)
         }
