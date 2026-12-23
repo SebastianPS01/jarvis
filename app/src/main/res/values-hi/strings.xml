@@ -247,4 +247,14 @@
     <string name="step_of">कदम %1$d / %2$d\n\n%3$s</string>
     <string name="voice_preview_text">शुभ संध्या। यह %1$s आवाज़ है। सभी सिस्टम ऑनलाइन हैं और आपके लिए तैयार हैं।</string>
     <string name="https_required">विश्वसनीय प्रमाणपत्र वाला HTTPS पता इस्तेमाल करें।</string>
+    <string name="ha_section">Home Assistant</string>
+    <string name="ha_hint">आवाज़ से लाइट, क्लाइमेट और बहुत कुछ नियंत्रित करें। Home Assistant में अपनी प्रोफ़ाइल खोलें, लंबे समय वाला एक्सेस टोकन बनाएं और यहाँ चिपकाएं। HTTP केवल आपके लोकल नेटवर्क या Tailscale पर काम करता है; सार्वजनिक पते के लिए HTTPS चाहिए।</string>
+    <string name="ha_url">सर्वर का पता, जैसे http://192.168.1.20:8123</string>
+    <string name="ha_token">लंबे समय वाला एक्सेस टोकन</string>
+    <string name="ha_test">कनेक्शन जांचें</string>
+    <string name="ha_testing">कनेक्शन जांचा जा रहा है…</string>
+    <string name="ha_configured">सहेजा गया। जांचने के लिए कनेक्शन टेस्ट करें।</string>
+    <string name="ha_not_configured">अभी कॉन्फ़िगर नहीं है। पता और टोकन जोड़ें, फिर सहेजें।</string>
+    <string name="ha_saved">सहेजा गया। अब कनेक्शन जांचें।</string>
+    <string name="ha_test_failed">टेस्ट विफल: %1$s</string>
 </resources>

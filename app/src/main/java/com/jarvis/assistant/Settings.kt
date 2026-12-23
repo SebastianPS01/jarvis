@@ -290,6 +290,20 @@ class Settings(context: Context) {
             else -> "es-MX"
         }).apply()
 
+    // ---- Home Assistant ----
+
+    /** Home Assistant server address, e.g. http://192.168.1.20:8123 or https://casa.ejemplo.com. */
+    var haBaseUrl: String
+        get() = prefs.getString("ha_base_url", "")!!
+        set(v) = prefs.edit().putString("ha_base_url", v).apply()
+
+    /** Long-lived access token, created in Home Assistant under the user profile. Stored only on this phone. */
+    var haToken: String
+        get() = prefs.getString("ha_token", "")!!
+        set(v) = prefs.edit().putString("ha_token", v).apply()
+
+    val homeAssistantConfigured: Boolean get() = haBaseUrl.isNotBlank() && haToken.isNotBlank()
+
     /** Ask before placing calls or sending messages. */
     var confirmSensitive: Boolean
         get() = prefs.getBoolean("confirm_sensitive", true)

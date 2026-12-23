@@ -252,4 +252,14 @@
     <string name="step_of">Step %1$d of %2$d\n\n%3$s</string>
     <string name="voice_preview_text">Good evening. This is the %1$s voice. All systems are online and ready when you are.</string>
     <string name="https_required">Use an HTTPS address with a trusted certificate.</string>
+    <string name="ha_section">Home Assistant</string>
+    <string name="ha_hint">Control lights, climate and more by voice. In Home Assistant, open your profile, create a long-lived access token and paste it here. HTTP only works on your local network or Tailscale; public addresses need HTTPS.</string>
+    <string name="ha_url">Server address, e.g. http://192.168.1.20:8123</string>
+    <string name="ha_token">Long-lived access token</string>
+    <string name="ha_test">Test connection</string>
+    <string name="ha_testing">Testing connection…</string>
+    <string name="ha_configured">Saved. Test the connection to verify it.</string>
+    <string name="ha_not_configured">Not configured yet. Add the address and token, then save.</string>
+    <string name="ha_saved">Saved. Now test the connection.</string>
+    <string name="ha_test_failed">Test failed: %1$s</string>
 </resources>

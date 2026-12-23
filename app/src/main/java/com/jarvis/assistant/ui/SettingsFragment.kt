@@ -106,6 +106,10 @@ class SettingsFragment : Fragment() {
         runCatching {
             refreshers += AssistantSection.attach(requireContext(), settings, ui.scroll.getChildAt(0) as ViewGroup)
         }.onFailure { android.util.Log.e("Settings", "could not add the Assistant section", it) }
+        // Home Assistant: its own visible section with address, token and a connection test.
+        runCatching {
+            HomeAssistantSection.attach(requireContext(), settings, ui.scroll.getChildAt(0) as ViewGroup)
+        }.onFailure { android.util.Log.e("Settings", "could not add the Home Assistant section", it) }
         return ui.root
     }
 

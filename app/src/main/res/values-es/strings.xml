@@ -252,4 +252,14 @@
     <string name="step_of">Paso %1$d de %2$d\n\n%3$s</string>
     <string name="voice_preview_text">Buenas tardes. Esta es la voz %1$s. Todos los sistemas están en línea y listos cuando tú lo estés.</string>
     <string name="https_required">Usa una dirección HTTPS con un certificado confiable.</string>
+    <string name="ha_section">Home Assistant</string>
+    <string name="ha_hint">Controla luces, clima y más por voz. En Home Assistant abre tu perfil, crea un token de acceso de larga duración y pégalo aquí. HTTP solo funciona en tu red local o Tailscale; una dirección pública necesita HTTPS.</string>
+    <string name="ha_url">Dirección del servidor, ej. http://192.168.1.20:8123</string>
+    <string name="ha_token">Token de acceso de larga duración</string>
+    <string name="ha_test">Probar conexión</string>
+    <string name="ha_testing">Probando conexión…</string>
+    <string name="ha_configured">Guardado. Prueba la conexión para verificarla.</string>
+    <string name="ha_not_configured">Aún no está configurado. Agrega la dirección y el token, luego guarda.</string>
+    <string name="ha_saved">Guardado. Ahora prueba la conexión.</string>
+    <string name="ha_test_failed">La prueba falló: %1$s</string>
 </resources>
