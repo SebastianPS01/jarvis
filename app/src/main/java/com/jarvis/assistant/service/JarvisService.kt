@@ -1007,7 +1007,7 @@ class JarvisService : Service() {
 
     private fun deliverNow(task: String, id: Int, result0: AgentResult, keepInHistory: Boolean, via: String) {
         if (destroyed || isStale(id)) return
-        // The first interaction of the day carries a greeting: "Good morning, sir. Opened YouTube."
+        // The first interaction of the day carries a greeting: "Buenos días, Sebastián. Abrí YouTube."
         val streamer = streamerFor?.takeIf { it.first == id }?.second
         streamerFor = null
         val streamed = streamer != null && streamer.spoken > 0
@@ -1262,7 +1262,7 @@ class JarvisService : Service() {
         private const val TRIM_RUNNING_CRITICAL = 15 // ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
 
         /** The chat model's system prompt. It changes only with the language setting, so it stays cacheable. */
-        fun chatPrompt(speechLanguage: String) = "You are Jarvis, a helpful Android phone assistant. " +
+        fun chatPrompt(speechLanguage: String) = Persona.SYSTEM_PERSONA + " " +
             "Reply naturally and concisely. ${ReplyLanguage.instruction(speechLanguage)} " +
             "You are in conversation mode and cannot operate the phone in this mode. " +
             "Never claim you performed a phone action."

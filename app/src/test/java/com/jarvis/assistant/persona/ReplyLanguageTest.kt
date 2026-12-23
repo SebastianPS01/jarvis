@@ -29,6 +29,9 @@ class ReplyLanguageTest {
         val hindi = JarvisService.chatPrompt("hi")
 
         assertTrue(spanish.contains("Mexican Spanish (es-MX)"))
+        assertTrue(spanish.contains("You are Yuki"))
+        assertTrue(spanish.contains("only Sebastián"))
+        assertFalse(spanish.contains("You are Jarvis"))
         assertEquals("es-MX", ReplyLanguage.recognizerTag("es-MX", Locale.US))
         assertFalse(spanish.contains("Always answer in English"))
 

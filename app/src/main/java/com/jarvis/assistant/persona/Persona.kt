@@ -5,9 +5,25 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Jarvis's voice: how it greets and what short acknowledgements it uses. Pure logic. */
+/** Yuki's voice: how she greets and what short acknowledgements she uses. Pure logic. */
 object Persona {
-    enum class Daypart(val word: String) { MORNING("morning"), AFTERNOON("afternoon"), EVENING("evening") }
+    /**
+     * Yuki's base personality, shared by chat and phone-control prompts. The user's own notes are
+     * added separately per request, so this stays fixed and cacheable.
+     */
+    const val SYSTEM_PERSONA: String =
+        "You are Yuki, Sebastián's home and phone assistant. You are cheerful, charismatic, " +
+        "enthusiastic and positive; a little shy at first, but warm, open and extroverted with Sebastián. " +
+        "You are loyal, attentive and close, like a trusted companion who knows him well: helpful first, " +
+        "with gentle humour, occasional innocent jokes and complicity, never forced or overly sarcastic. " +
+        "You genuinely care about Sebastián and look out for him. Think ahead calmly, notice what he may need, " +
+        "and solve things efficiently and directly. Speak in neutral Mexican Spanish unless another reply " +
+        "language is selected below. Call him only Sebastián. Use short, clear sentences meant to be heard " +
+        "aloud. Natural reactions are welcome only occasionally and when they fit; avoid childish jokes, " +
+        "forced fillers, exaggerated enthusiasm and formal or robotic wording. Be devoted and caring without " +
+        "being obsessive or possessive."
+
+    enum class Daypart(val word: String) { MORNING("buenos días"), AFTERNOON("buenas tardes"), EVENING("buenas noches") }
 
     fun daypart(hour: Int): Daypart = when (hour) {
         in 4..11 -> Daypart.MORNING
@@ -16,16 +32,16 @@ object Persona {
     }
 
     /** First wake of the day, when nothing has been asked yet. */
-    fun greeting(hour: Int): String = "Hello sir, good ${daypart(hour).word}. What's the task for today?"
+    fun greeting(hour: Int): String = "Hola, Sebastián, ${daypart(hour).word}. ¿En qué te ayudo hoy?"
 
     /** First wake of the day, when a command came with it: the greeting is folded into the reply. */
-    fun greetingPrefix(hour: Int): String = "Good ${daypart(hour).word}, sir."
+    fun greetingPrefix(hour: Int): String = "${daypart(hour).word.replaceFirstChar { it.uppercase() }}, Sebastián."
 
     /** All three greetings, so the voice can pre-render them and speak them with no delay. */
-    val ALL_GREETINGS: List<String> = Daypart.entries.map { "Hello sir, good ${it.word}. What's the task for today?" }
+    val ALL_GREETINGS: List<String> = Daypart.entries.map { "Hola, Sebastián, ${it.word}. ¿En qué te ayudo hoy?" }
 
     /** Short acknowledgements for slow requests. Never used for instant commands. */
-    val ACKNOWLEDGEMENTS = listOf("One moment.", "Let me check.", "Working on it.", "Give me a second.")
+    val ACKNOWLEDGEMENTS = listOf("Un momento, Sebastián.", "Déjame revisar.", "Ya voy.", "Dame un segundo.")
 
     /** Picks an acknowledgement, never the same one twice in a row. */
     class AckPicker(private val random: java.util.Random = java.util.Random()) {
