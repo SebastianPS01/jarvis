@@ -212,7 +212,7 @@ class HomeAssistantClient(
             if (text.isEmpty()) throw HaException("Falta la dirección de Home Assistant, por ejemplo http://192.168.1.20:8123")
             if ("://" !in text) {
                 val hostPart = text.substringBefore('/').substringBefore(':')
-                text = (if (isPrivateHost(hostPart)) "http://" else "https://") + text
+                text = (if (isPrivateHost(hostPart) && !hostPart.lowercase().endsWith(".ts.net")) "http://" else "https://") + text
             }
             val uri = try {
                 URI(text)
