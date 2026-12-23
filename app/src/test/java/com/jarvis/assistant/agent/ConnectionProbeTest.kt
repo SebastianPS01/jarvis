@@ -48,6 +48,7 @@ class ConnectionProbeTest {
     private fun config(model: String) = ProviderConfig(
         PROVIDERS.first { it.id == "gemini" },
         server.url("/v1beta/openai").toString().trimEnd('/'), "key-probe", model, "",
+        runtimeClient = okhttp3.OkHttpClient(),
     )
 
     @Test
