@@ -159,6 +159,7 @@
     <string name="paste_api_key">Paste your API key</string>
     <string name="enter_model_id">Enter the model ID</string>
     <string name="testing">Testing…</string>
+    <string name="test_failed">✗ %1$s</string>
     <string name="test_ok">✓ Connected. %1$s replied: “%2$s”</string>
     <string name="delete_model_title">Delete %1$s?</string>
     <string name="delete_model_message">Jarvis will stop using this model.</string>
