@@ -244,4 +244,6 @@
     <string name="steps_load_failed">दर्ज कदम लोड नहीं हो सके।</string>
     <string name="no_steps">इस काम के लिए कोई कदम दर्ज नहीं हुआ।</string>
     <string name="step_of">कदम %1$d / %2$d\n\n%3$s</string>
+    <string name="voice_preview_text">शुभ संध्या। यह %1$s आवाज़ है। सभी सिस्टम ऑनलाइन हैं और आपके लिए तैयार हैं।</string>
+    <string name="https_required">विश्वसनीय प्रमाणपत्र वाला HTTPS पता इस्तेमाल करें।</string>
 </resources>
