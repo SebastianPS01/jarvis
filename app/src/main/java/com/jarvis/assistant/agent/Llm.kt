@@ -57,18 +57,19 @@ interface ChatSession {
 object Llm {
     /** Sends a tiny request to check the address, key and model. Returns the reply text; throws on failure. */
     fun test(config: ProviderConfig, registerCancel: (() -> Unit) -> Unit = {}): String {
-        val ping = ToolSpec("ping", "Reply received.", obj("ok" to bool("Always true."), required = listOf("ok")))
-        val session = newSession(config, "You are being tested. Reply with the single word OK.", listOf(ping))
+        // A plain, bounded chat: no tool to decide on, no hidden retries. The probe must
+        // answer "does this key/model work?" fast and surface the provider's real error.
+        val session = newSession(config, "You are being tested. Reply with the single word OK.", emptyList(), probe = true)
         registerCancel { session.cancel() }
         val turn = session.send("Say OK.", emptyList())
-        return turn.text.ifBlank { if (turn.toolCalls.isNotEmpty()) "OK (tool call)" else turn.stopNote ?: "OK" }
+        return turn.text.ifBlank { turn.stopNote ?: "OK" }
     }
 
-    fun newSession(config: ProviderConfig, system: String, tools: List<ToolSpec>): ChatSession {
+    fun newSession(config: ProviderConfig, system: String, tools: List<ToolSpec>, probe: Boolean = false): ChatSession {
         require(config.runtimeClient != null || Endpoints.secure(config.baseUrl)) { "Update this model to use HTTPS before connecting." }
         return when (config.preset.kind) {
             ApiKind.ANTHROPIC -> AnthropicSession(config, system, tools)
-            ApiKind.OPENAI_COMPATIBLE -> OpenAiCompatibleSession(config, system, tools)
+            ApiKind.OPENAI_COMPATIBLE -> OpenAiCompatibleSession(config, system, tools, probe)
         }
     }
 }

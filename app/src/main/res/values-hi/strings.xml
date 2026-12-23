@@ -155,7 +155,7 @@
     <string name="paste_api_key">अपनी API कुंजी चिपकाएं</string>
     <string name="enter_model_id">मॉडल ID डालें</string>
     <string name="testing">जांच हो रही है…</string>
-    <string name="test_timeout">30 सेकंड बाद समय समाप्त। प्रदाता व्यस्त हो सकता है; फिर से कोशिश करें।</string>
+    <string name="test_timeout">60 सेकंड बाद समय समाप्त। प्रदाता व्यस्त हो सकता है; फिर से कोशिश करें।</string>
     <string name="test_ok">✓ जुड़ गया। %1$s ने जवाब दिया: “%2$s”</string>
     <string name="delete_model_title">%1$s हटाएं?</string>
     <string name="delete_model_message">Jarvis यह मॉडल इस्तेमाल करना बंद कर देगा।</string>

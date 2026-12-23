@@ -27,6 +27,8 @@ class OpenAiCompatibleSession(
     private val config: ProviderConfig,
     system: String,
     toolSpecs: List<ToolSpec>,
+    /** Connection-test mode: bounded payload, no model switches or rate-limit waits. */
+    private val probe: Boolean = false,
 ) : ChatSession {
 
     /** A server on this phone: fail fast when it is down, give it time when it is busy reading a long prompt. */
@@ -154,6 +156,14 @@ class OpenAiCompatibleSession(
             // counts its thinking against the cap: 512 tokens were often all spent thinking, leaving an empty reply or
             // "Response was cut off" instead of the next action.
             if (onPhone) put("max_tokens", maxTokens())
+            if (probe) {
+                // Enough room for Gemini 2.5 thinking plus "OK", without an open-ended reply.
+                put("max_tokens", 512)
+                if (GeminiModels.isGemini(config)) {
+                    // 2.5 can stop thinking; 3+ cannot, so ask for the least it allows.
+                    put("reasoning_effort", if ("2.5" in model) "none" else "low")
+                }
+            }
             if (stream) put("stream", true)
             if (tools.length() > 0) {
                 put("tools", tools)
@@ -212,7 +222,7 @@ class OpenAiCompatibleSession(
         val gemini = GeminiModels.isGemini(config)
         if (gemini && GeminiModels.isAuto(model)) model = GeminiModels.resolve(http, config)
         // A model that hit its limit earlier (today's allowance, or this minute's) is skipped, not asked again.
-        else if (gemini && GeminiModels.isLimited(config, model)) runCatching { GeminiModels.alternative(http, config, model) }.getOrNull()?.let { model = it }
+        else if (!probe && gemini && GeminiModels.isLimited(config, model)) runCatching { GeminiModels.alternative(http, config, model) }.getOrNull()?.let { model = it }
         var retried = false
         var switches = 0
         var waits = 0
@@ -229,7 +239,7 @@ class OpenAiCompatibleSession(
             activeCall.set(call)
             if (cancelled.get()) call.cancel()
             val response = call.execute()
-            if (response.code == 404 && gemini && !retried) {
+            if (response.code == 404 && gemini && !probe && !retried) {
                 val retired = model
                 GeminiModels.forget(config)
                 val replacement = runCatching { GeminiModels.resolve(http, config) }.getOrNull()
@@ -244,6 +254,8 @@ class OpenAiCompatibleSession(
             if (response.code == 429) {
                 val body = runCatching { response.peekBody(64 * 1024).string() }.getOrDefault("")
                 val limit = GeminiModels.parseLimit(body, response.header("Retry-After"))
+                Log.w("JarvisAPI", "HTTP 429 from ${config.preset.label} model=$model retryDelayMs=${limit.retryAfterMs} perDay=${limit.perDay} probe=$probe")
+                if (probe) return response // surface the real 429 at once; never wait or switch in a test
                 if (gemini && switches < MAX_MODEL_SWITCHES) {
                     // Each Gemini model has its own allowance: move to another one instead of stopping.
                     GeminiModels.markLimited(config, model, if (limit.perDay) GeminiModels.untilDailyReset() else limit.retryAfterMs ?: 60_000L)

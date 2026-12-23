@@ -61,6 +61,6 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
     }
 
     companion object {
-        const val DEFAULT_TIMEOUT_MS = 30_000L
+        const val DEFAULT_TIMEOUT_MS = 60_000L
     }
 }
