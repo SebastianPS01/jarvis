@@ -28,6 +28,12 @@ class GeminiModelsTest {
     }
 
     @Test
+    fun codenameModelsAreNotPicked() {
+        assertEquals("gemini-2.5-flash", GeminiModels.pick(listOf("models/gemini-4-argon", "models/gemini-2.5-flash")))
+        assertNull(GeminiModels.pick(listOf("models/gemini-4-argon")))
+    }
+
+    @Test
     fun nothingUsableGivesNull() {
         assertNull(GeminiModels.pick(listOf("models/text-embedding-004", "models/gemini-2.5-flash-preview-tts", "models/imagen-4.0")))
     }
