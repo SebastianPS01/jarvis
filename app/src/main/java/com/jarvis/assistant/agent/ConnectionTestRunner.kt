@@ -1,8 +1,7 @@
 package com.jarvis.assistant.agent
 
 import java.io.IOException
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
@@ -22,9 +21,6 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
 
     private val generation = AtomicInteger(0)
     private val cancelCurrent = AtomicReference<(() -> Unit)?>(null)
-    private val watchdog = Executors.newSingleThreadScheduledExecutor { r ->
-        Thread(r, "connection-test-watchdog").apply { isDaemon = true }
-    }
 
     /** Starts [block] on a background thread; [onDone] fires at most once, and only if still current. */
     fun start(
@@ -41,7 +37,17 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
         fun deliver(result: Result<String>) {
             if (generation.get() == gen && delivered.compareAndSet(false, true)) onDone(result)
         }
-        val timeout = watchdog.schedule({
+        // The timeout counts from when the worker actually starts, not from start():
+        // under load (CI) thread creation alone can eat a short timeout before the
+        // worker registers its cancel callback, so the watchdog waits for the worker.
+        val workerStarted = CountDownLatch(1)
+        val watchdog = Thread({
+            try {
+                workerStarted.await()
+                Thread.sleep(timeoutMs)
+            } catch (e: InterruptedException) {
+                return@Thread
+            }
             var toCancel: (() -> Unit)? = null
             var fire = false
             synchronized(lock) {
@@ -55,8 +61,9 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
                 toCancel?.invoke()
                 deliver(Result.failure(ConnectionTestTimeout()))
             }
-        }, timeoutMs, TimeUnit.MILLISECONDS)
+        }, "connection-test-watchdog").apply { isDaemon = true }
         Thread({
+            workerStarted.countDown()
             val result = runCatching {
                 block { cancel ->
                     val cancelNow = synchronized(lock) {
@@ -70,10 +77,11 @@ class ConnectionTestRunner(private val timeoutMs: Long = DEFAULT_TIMEOUT_MS) {
                     if (cancelNow) cancel()
                 }
             }
-            timeout.cancel(false)
+            watchdog.interrupt()
             if (generation.get() == gen) cancelCurrent.set(null)
             deliver(result)
         }, "connection-test").apply { isDaemon = true }.start()
+        watchdog.start()
     }
 
     /** Cancels the in-flight test, if any, and drops its result. */

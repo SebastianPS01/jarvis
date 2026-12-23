@@ -134,22 +134,23 @@ class HomeAssistantClient(
         val path = (uri.rawPath.ifBlank { "/" }) + (uri.rawQuery?.let { "?$it" } ?: "")
         val payload = (body ?: "").toByteArray(Charsets.UTF_8)
         // A name like localhost or olimpo.local can resolve to IPv6 first while Home Assistant
-        // listens on IPv4, so try every address until one connects.
-        val socket = Socket()
+        // listens on IPv4, so try every address until one connects. A Socket whose connect()
+        // failed cannot be reused, so each attempt gets a fresh one.
+        var socket: Socket? = null
         var lastError: Exception? = null
         for (address in InetAddress.getAllByName(host)) {
+            val candidate = Socket()
             try {
-                socket.connect(InetSocketAddress(address, port), 5_000)
+                candidate.connect(InetSocketAddress(address, port), 5_000)
+                socket = candidate
                 lastError = null
                 break
             } catch (e: Exception) {
                 lastError = e
+                runCatching { candidate.close() }
             }
         }
-        if (lastError != null) {
-            socket.close()
-            throw lastError
-        }
+        if (socket == null) throw lastError ?: HaException("No pude conectar con Home Assistant en $host:$port.")
         socket.use { socket ->
             socket.soTimeout = 15_000
             val head = buildString {
@@ -164,9 +165,83 @@ class HomeAssistantClient(
                 append("Connection: close\r\n\r\n")
             }
             socket.getOutputStream().apply { write(head.toByteArray(Charsets.UTF_8)); write(payload); flush() }
-            val raw = BufferedInputStream(socket.getInputStream()).readBytes()
+            val raw = readHttpResponse(BufferedInputStream(socket.getInputStream()))
             return parseHttpResponse(raw)
         }
+    }
+
+    /**
+     * Reads one HTTP response without waiting for the server to close: keep-alive servers
+     * (and MockWebServer in tests) may hold the socket open after a complete response, so
+     * reading to EOF would hang until the socket timeout despite having the full body.
+     * Stops at Content-Length, at the terminal chunk, or at EOF when neither is given.
+     */
+    private fun readHttpResponse(input: BufferedInputStream): ByteArray {
+        val raw = ByteArrayOutputStream()
+        val headerEnd = "\r\n\r\n".toByteArray(Charsets.ISO_8859_1)
+        var matched = 0
+        while (matched < headerEnd.size) {
+            val b = input.read()
+            if (b < 0) return raw.toByteArray()
+            raw.write(b)
+            matched = if (b.toByte() == headerEnd[matched]) matched + 1
+            else if (b.toByte() == headerEnd[0]) 1 else 0
+            if (raw.size() > 65_536) throw HaException("Home Assistant respondió algo que no entiendo.")
+        }
+        val head = String(raw.toByteArray(), Charsets.ISO_8859_1)
+        val headers = head.lineSequence().drop(1).mapNotNull { line ->
+            val colon = line.indexOf(':')
+            if (colon <= 0) null else line.substring(0, colon).trim().lowercase() to line.substring(colon + 1).trim()
+        }.toMap()
+        fun readFully(count: Int) {
+            var remaining = count
+            val buffer = ByteArray(8192)
+            while (remaining > 0) {
+                val read = input.read(buffer, 0, minOf(buffer.size, remaining))
+                if (read < 0) return
+                raw.write(buffer, 0, read)
+                remaining -= read
+            }
+        }
+        fun readLine(): String? {
+            val line = ByteArrayOutputStream()
+            while (true) {
+                val b = input.read()
+                if (b < 0) return if (line.size() == 0) null else String(line.toByteArray(), Charsets.ISO_8859_1)
+                raw.write(b)
+                if (b == '\n'.code) return String(line.toByteArray(), Charsets.ISO_8859_1).trimEnd('\r')
+                line.write(b)
+            }
+        }
+        when {
+            headers["transfer-encoding"]?.contains("chunked", true) == true -> {
+                while (true) {
+                    val sizeLine = readLine() ?: break
+                    val size = sizeLine.substringBefore(';').trim().toIntOrNull(16) ?: break
+                    if (size == 0) {
+                        // Trailer headers end with an empty line.
+                        while (true) {
+                            val trailer = readLine()
+                            if (trailer.isNullOrEmpty()) break
+                        }
+                        break
+                    }
+                    readFully(size)
+                    readLine() // CRLF after the chunk data
+                }
+            }
+            headers["content-length"]?.toIntOrNull() != null ->
+                readFully(headers.getValue("content-length").toInt())
+            else -> {
+                val buffer = ByteArray(8192)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    raw.write(buffer, 0, read)
+                }
+            }
+        }
+        return raw.toByteArray()
     }
 
     companion object {
