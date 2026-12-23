@@ -12,13 +12,19 @@ plugins {
 // levels the tests use (34 and 35) like any other dependency, they are copied to a local
 // directory, and Robolectric is pointed there so it never goes online. The versions must match
 // Robolectric 4.14.1's DefaultSdkProvider; update them when Robolectric is bumped.
-val robolectricAndroidAll by configurations.creating {
+// One configuration per SDK level: both jars are the same module at different versions, so a
+// single configuration would resolve to only the newest and the SDK 34 jar would be missing.
+val robolectricAndroidAll34 by configurations.creating {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val robolectricAndroidAll35 by configurations.creating {
     isCanBeResolved = true
     isCanBeConsumed = false
 }
 val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
 val copyRobolectricJars by tasks.registering(Copy::class) {
-    from(robolectricAndroidAll)
+    from(robolectricAndroidAll34, robolectricAndroidAll35)
     into(robolectricJarsDir)
 }
 
@@ -155,9 +161,9 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
-    // Framework jars for the SDK levels the tests run on; see robolectricAndroidAll above.
-    add("robolectricAndroidAll", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
-    add("robolectricAndroidAll", "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
+    // Framework jars for the SDK levels the tests run on; see the configurations above.
+    add("robolectricAndroidAll34", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    add("robolectricAndroidAll35", "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
