@@ -6,6 +6,22 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// Robolectric normally downloads its android-all framework jars at test runtime with its own
+// Maven fetcher, outside Gradle's cache and retries: one network hiccup in CI fails every
+// Robolectric test class (run 34: 112 of 306). Instead Gradle resolves the jars for the SDK
+// levels the tests use (34 and 35) like any other dependency, they are copied to a local
+// directory, and Robolectric is pointed there so it never goes online. The versions must match
+// Robolectric 4.14.1's DefaultSdkProvider; update them when Robolectric is bumped.
+val robolectricAndroidAll by configurations.creating {
+    isCanBeResolved = true
+    isCanBeConsumed = false
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val copyRobolectricJars by tasks.registering(Copy::class) {
+    from(robolectricAndroidAll)
+    into(robolectricJarsDir)
+}
+
 android {
     namespace = "com.jarvis.assistant"
     compileSdk = 35
@@ -66,6 +82,12 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.maxHeapSize = "3g"
+            it.dependsOn(copyRobolectricJars)
+            it.systemProperty(
+                "robolectric.dependency.dir",
+                robolectricJarsDir.get().asFile.absolutePath,
+            )
+            it.systemProperty("robolectric.offline", "true")
             if (project.hasProperty("real")) {
                 // ./gradlew testDebugUnitTest -Preal : run the app's voice code on the real sherpa-onnx
                 // engine (Linux build) with real models. See test-native/README.md.
@@ -133,6 +155,9 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Framework jars for the SDK levels the tests run on; see robolectricAndroidAll above.
+    add("robolectricAndroidAll", "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    add("robolectricAndroidAll", "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7")
     testImplementation("androidx.test:core:1.6.1")
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
 }
