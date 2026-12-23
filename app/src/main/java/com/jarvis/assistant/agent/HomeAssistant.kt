@@ -9,6 +9,7 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.ByteArrayOutputStream
 import java.net.ConnectException
+import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
@@ -132,8 +133,24 @@ class HomeAssistantClient(
         val port = if (uri.port > 0) uri.port else 80
         val path = (uri.rawPath.ifBlank { "/" }) + (uri.rawQuery?.let { "?$it" } ?: "")
         val payload = (body ?: "").toByteArray(Charsets.UTF_8)
-        Socket().use { socket ->
-            socket.connect(InetSocketAddress(host, port), 5_000)
+        // A name like localhost or olimpo.local can resolve to IPv6 first while Home Assistant
+        // listens on IPv4, so try every address until one connects.
+        val socket = Socket()
+        var lastError: Exception? = null
+        for (address in InetAddress.getAllByName(host)) {
+            try {
+                socket.connect(InetSocketAddress(address, port), 5_000)
+                lastError = null
+                break
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        if (lastError != null) {
+            socket.close()
+            throw lastError
+        }
+        socket.use { socket ->
             socket.soTimeout = 15_000
             val head = buildString {
                 append("$method $path HTTP/1.1\r\n")
