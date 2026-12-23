@@ -74,7 +74,7 @@ class CloudVoiceTest {
     }.build())
 
     @Test
-    fun openAiAsksForStreamedPcmInJarvissStyle() {
+    fun openAiAsksForStreamedPcmInYukisStyle() {
         server.enqueue(MockResponse().setBody(pcm()))
         val (done, failed) = speak(CloudVoiceConfig("openai", "sk-test", "gpt-4o-mini-tts", "onyx", com.jarvis.assistant.CLOUD_VOICES.first { it.id == "openai" }.defaultBaseUrl))
         assertNull(failed); assertTrue(done)
@@ -85,7 +85,7 @@ class CloudVoiceTest {
         assertEquals("pcm", body.getString("response_format"))
         assertEquals("onyx", body.getString("voice"))
         assertEquals("Good evening.", body.getString("input"))
-        assertTrue(body.has("instructions"))
+        assertTrue(body.getString("instructions").contains("Yuki"))
         assertTrue("audio was played", AudioOut.lastSamplesPlayed >= 11000)
     }
 
