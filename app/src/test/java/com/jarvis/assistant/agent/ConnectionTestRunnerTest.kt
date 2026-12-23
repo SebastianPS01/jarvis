@@ -41,13 +41,18 @@ class ConnectionTestRunnerTest {
     fun timeoutCancelsAndReportsOnce() {
         val runner = ConnectionTestRunner(timeoutMs = 100)
         val cancelled = AtomicBoolean(false)
+        val cancelLatch = CountDownLatch(1)
         val delivered = AtomicReference<Result<String>?>(null)
         val done = CountDownLatch(1)
         val release = CountDownLatch(1)
 
         runner.start(
             block = { registerCancel ->
-                registerCancel { cancelled.set(true); release.countDown() }
+                registerCancel {
+                    cancelled.set(true)
+                    cancelLatch.countDown()
+                    release.countDown()
+                }
                 release.await(2, TimeUnit.SECONDS)
                 "late result"
             },
@@ -55,6 +60,10 @@ class ConnectionTestRunnerTest {
         )
 
         assertTrue(done.await(2, TimeUnit.SECONDS))
+        // Under load the worker thread may register its cancel callback after the
+        // 100 ms watchdog already reported the timeout; wait for the real cancel
+        // instead of asserting it happened before the timeout was delivered.
+        assertTrue(cancelLatch.await(2, TimeUnit.SECONDS))
         assertTrue(cancelled.get())
         assertTrue(delivered.get()?.exceptionOrNull() is ConnectionTestTimeout)
         Thread.sleep(150)
