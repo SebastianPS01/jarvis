@@ -9,7 +9,7 @@
     <string name="routine_add">Agregar acción</string>
     <string name="routine_add_notes">Agregar tu aplicación de notas</string>
     <string name="routine_preview">Vista previa y guardar</string>
-    <string name="routine_name_needed">Escribe un nombre que puedas decirle a Jarvis.</string>
+    <string name="routine_name_needed">Escribe un nombre que puedas decirle a Yuki.</string>
     <string name="routine_steps_needed">Agrega al menos una acción.</string>
     <string name="routine_duplicate">Ya hay otra rutina con ese nombre.</string>
     <string name="routine_step_row">%1$d. %2$s</string>
